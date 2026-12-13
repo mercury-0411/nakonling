@@ -44,6 +44,19 @@ canvas#pv{width:100%;max-width:380px;aspect-ratio:9/16;display:block;margin:auto
 .lib div{flex:1;min-width:0}.lib b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .hide{display:none!important}
 input[type=file]{display:none}
+textarea.tall{height:170px;font:15px/1.5 Kanit,system-ui,sans-serif}
+.in{background:#0d1019;color:var(--tx);border:1px solid var(--ln);border-radius:8px;padding:8px;font:inherit;width:100%;margin-bottom:6px}
+.seg{display:flex;gap:6px;margin-bottom:8px}.seg button{flex:1;background:#0d1019;border:1px solid var(--ln);color:var(--mu);border-radius:10px;padding:8px;font:inherit}
+.seg button.on{background:#262c3e;color:var(--tx);border-color:var(--ac)}
+details.sc{border-bottom:1px solid var(--ln);padding:8px 0}
+details.sc summary{cursor:pointer;list-style:none;display:flex;gap:8px;align-items:baseline}
+details.sc summary::-webkit-details-marker{display:none}
+details.sc summary b{color:var(--ac);white-space:nowrap}
+details.sc summary span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+.eg{display:grid;grid-template-columns:1fr 1fr;gap:6px 8px;margin-top:8px}
+.eg label{font-size:12px;color:var(--mu)}.eg select,.eg input{width:100%;display:block;margin-top:2px}
+.eg .full{grid-column:1/-1}
+.eg textarea{height:64px;font:14px/1.4 Kanit,system-ui,sans-serif;margin-top:2px}
 </style>
 </head>
 <body>
@@ -52,12 +65,28 @@ input[type=file]{display:none}
 <main>
 <section id="make" class="grid">
  <div>
-  <div class="card"><h3><span>1</span>สูตรคลิป</h3>
-   <textarea id="rcp" placeholder="วางสูตรคลิป (JSON) ที่ Claude ส่งมา"></textarea>
-   <label class="b">เปิดไฟล์สูตร<input type="file" id="rcpFile" accept=".json,application/json,text/plain"></label>
-   <button class="b p" id="rcpLoad">ใช้สูตรนี้</button>
-   <button class="b" id="rcpDemo">ลองสูตรตัวอย่าง</button>
+  <div class="card"><h3><span>1</span>บทคลิป</h3>
+   <div class="seg"><button id="mAuto" class="on">วางบท (แอปจัดให้)</button><button id="mJson">สูตรจาก Claude</button></div>
+   <div id="autoBox">
+    <input id="gTitle" class="in" placeholder="ชื่อคลิป (ขึ้นเป็นหัวข้อฉากแรก)">
+    <textarea id="gScript" class="tall" placeholder="วางบทพากย์ตรงนี้ (ต้องตรงกับเสียงพากย์คำต่อคำ)&#10;ขึ้นบรรทัดใหม่ = ฉากใหม่ ถ้าไม่ขึ้นบรรทัด แอปจะตัดฉากให้เอง"></textarea>
+    <div class="row"><select id="gCast"><option value="m1">ลิง 1 ตัว</option><option value="mh" selected>ลิง + คนใส่สูท</option><option value="m2">ลิง 2 ตัว</option></select>
+     <select id="gStyle"><option value="cinematic">มืด แบบหนัง</option><option value="cute">สดใส น่ารัก</option></select>
+     <input id="gEp" class="in" style="width:90px" placeholder="EP.1"></div>
+    <button class="b p" id="gen">สร้างร่างอัตโนมัติ</button> <button class="b" id="regen">ขอแบบอื่น</button>
+    <div class="mu">แอปเลือกฉากหลัง มุมกล้อง ท่าทาง และการ์ดตัวเลขให้เอง ไม่ชอบตรงไหนแก้ได้ที่ "แก้ทีละฉาก" ด้านล่าง</div>
+   </div>
+   <div id="jsonBox" class="hide">
+    <textarea id="rcp" placeholder="วางสูตรคลิป (JSON) ที่ Claude ส่งมา"></textarea>
+    <label class="b">เปิดไฟล์สูตร<input type="file" id="rcpFile" accept=".json,application/json,text/plain"></label>
+    <button class="b p" id="rcpLoad">ใช้สูตรนี้</button>
+    <button class="b" id="rcpDemo">ลองสูตรตัวอย่าง</button>
+   </div>
    <div class="st" id="rcpSt"></div>
+  </div>
+  <div class="card hide" id="edCard"><h3>✏️ แก้ทีละฉาก</h3>
+   <div class="mu">แตะฉากเพื่อเปิดแก้ เปลี่ยนแล้วภาพตัวอย่างอัปเดตทันที</div>
+   <div id="edList"></div>
   </div>
   <div class="card"><h3><span>2</span>เสียงพากย์</h3>
    <label class="b p">เลือกไฟล์เสียง (WAV/MP3)<input type="file" id="aud" accept="audio/*,.wav,.mp3,.m4a"></label>
@@ -367,6 +396,136 @@ const DEMO={v:1,title:"ทดลองเครื่องเล่นกลา
   {text:"ถ้าเป็นคุณ จะยอมขายเวลาไหม",bg:"dark_fog",shot:"zoom_slow",chars:[{id:"C1",x:.5,pose:"think"}],tr:"fade"}],
  end:{badge:"จบ",headline:"ถ้าซื้อเวลาได้ คุณจะซื้อไหม?",cta:"คอมเมนต์บอกหน่อย 👇",hold:3}};
 
+/* ===== สร้างร่างอัตโนมัติจากบท (ไม่ใช้ AI ไม่ใช้เน็ต) ===== */
+const CASTS={
+ m1:{C1:{name:"ลิง",kind:"monkey",fur:"#6b4226",face:"#e8c39a",shirt:"#3b3f4a",pants:"#23262f",acc:["watch_red","stripe"]}},
+ m2:{C1:{name:"ลิง 1",kind:"monkey",fur:"#6b4226",face:"#e8c39a",shirt:"#3b3f4a",pants:"#23262f",acc:["watch_red","stripe"]},
+     C2:{name:"ลิง 2",kind:"monkey",fur:"#a0643a",face:"#f0d2ac",shirt:"#7a2a2a",pants:"#2b2b33",acc:["cap"]}},
+ mh:{C1:{name:"ลิง",kind:"monkey",fur:"#6b4226",face:"#e8c39a",shirt:"#3b3f4a",pants:"#23262f",acc:["watch_red","stripe"]},
+     C2:{name:"คนใส่สูท",kind:"human",skin:"#f0c9a0",hair:"#222",shirt:"#15161c",acc:["suit","glasses","watch_gold"]}}
+};
+const WHO_KEYS={mh:{C2:['รวย','เศรษฐี','บอส','เจ้านาย','นายทุน','ผู้บริหาร','นักการเมือง','นายก','รัฐบาล','ท่าน'],C1:['จน','ลิง','คนงาน','กรรมกร','ชาวบ้าน','ประชาชน','ลูกจ้าง']}};
+const BG_KEYS=[['lab',['ทดลอง','วิทยาศาสตร์','หุ่นยนต์','เทคโนโลยี','AI','เอไอ','คอมพิวเตอร์','อนาคต','ยา','แล็บ']],['palace',['วัง','กษัตริย์','พระราชา','ราชวงศ์','อาณาจักร','สภา']],['office',['ออฟฟิศ','บริษัท','ประชุม','เงินเดือน','ทำงาน','ลูกจ้าง','เจ้านาย','หุ้น']],
+ ['rural_night',['ชนบท','ทุ่ง','นา','หมู่บ้าน','ต่างจังหวัด','ป่า','ควาย']],['room_night',['บ้าน','ห้อง','นอน','เตียง','ครอบครัว','แม่','พ่อ','ลูก']],['street_night',['ถนน','ซอย','ตลาด','รถ','เดินทาง']],
+ ['dark_fog',['ตาย','ความตาย','ผี','มืด','น่ากลัว','หายไป','จุดจบ','วาระสุดท้าย']],['sky_day',['ท้องฟ้า','บิน','กลางวัน','แดด','สวรรค์']],['city_night',['เมือง','กรุงเทพ','ตึก','สังคม']]];
+const BG_ROT={cinematic:['city_night','street_night','room_night','office','dark_fog'],cute:['sky_day','office','room_night','city_night','plain']};
+const EMO=[['shock',['ตกใจ','ช็อก','อะไรนะ','ไม่จริง','ไม่อยากเชื่อ','เป็นไปไม่ได้','ทันใดนั้น']],['angry',['โกรธ','โมโห','แค้น','ไม่ยุติธรรม','เอาเปรียบ','โกง']],
+ ['sad',['เศร้า','เสียใจ','ร้องไห้','ยากจน','ลำบาก','ตาย','สิ้นหวัง','เหงา','เจ็บ']],['cheer',['ดีใจ','สำเร็จ','ชนะ','เย้','ร่ำรวย','รวยขึ้น','ได้เงิน','สุดยอด']],
+ ['run',['วิ่ง','หนี','รีบ']],['walk',['เดิน','เดินทาง','ก้าว','ออกไป']],['point',['นี่คือ','ดูสิ','ลองดู','สังเกต','ข้อแรก','ข้อสอง','อันดับ']],['think',['คิด','สงสัย','ทำไม','ถ้า','หรือเปล่า','ไหม','มั้ย','อย่างไร','ยังไง','?']]];
+const FACE_OF={shock:'shock',angry:'angry',sad:'sad',cheer:'happy',think:'think'};
+const PUNCH=['ไม่มีวัน','ที่สุด','ทั้งหมด','ไม่เคย','ล้มละลาย','หายไป','ตลอดกาล','ครั้งแรก','ความจริง'];
+const TNUM={'ศูนย์':0,'หนึ่ง':1,'เอ็ด':1,'สอง':2,'ยี่':2,'สาม':3,'สี่':4,'ห้า':5,'หก':6,'เจ็ด':7,'แปด':8,'เก้า':9},TMUL={'สิบ':10,'ร้อย':100,'พัน':1e3,'หมื่น':1e4,'แสน':1e5};
+const TW='(?:ศูนย์|หนึ่ง|เอ็ด|สอง|ยี่|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า|สิบ|ร้อย|พัน|หมื่น|แสน|ล้าน)+';
+const UNIT='(ปี|เดือน|สัปดาห์|วัน|ชั่วโมง|นาที|วินาที|บาท|ล้านบาท|คน|เปอร์เซ็นต์|%|เท่า|ครั้ง|ตัว|ประเทศ|ชีวิต|ปีแสง)';
+function thaiNum(s){let tot=0,cur=0,n=0;for(const m of s.matchAll(/ศูนย์|หนึ่ง|เอ็ด|สอง|ยี่|สาม|สี่|ห้า|หก|เจ็ด|แปด|เก้า|สิบ|ร้อย|พัน|หมื่น|แสน|ล้าน/g)){const k=m[0];if(k in TNUM)n=TNUM[k];else if(k==='ล้าน'){tot=(tot+cur+n||1)*1e6;cur=0;n=0}else{cur+=(n||1)*TMUL[k];n=0}}return tot+cur+n}
+function findNumber(text){
+ let m=text.match(new RegExp('(\\d[\\d,]*(?:\\.\\d+)?)\\s*'+UNIT));
+ if(m){const u=m[2]==='เปอร์เซ็นต์'?'%':m[2];return{value:m[1]+(u==='%'?'%':' '+u),at:m[0]}}
+ m=text.match(/ปี\s*(?:ค\.ศ\.|พ\.ศ\.)?\s*(\d{4})/);if(m)return{value:'ปี '+m[1],at:m[0]};
+ m=text.match(new RegExp(TW+'\\s*'+UNIT));
+ if(m){const words=m[0].replace(new RegExp('\\s*'+UNIT+'$'),'');const u0=m[0].match(new RegExp(UNIT+'$'))[1];const v=thaiNum(words);if(!v&&!/ศูนย์/.test(words))return null;const u=u0==='เปอร์เซ็นต์'?'%':u0;return{value:v.toLocaleString('en-US')+(u==='%'?'%':' '+u),at:m[0]}}
+ return null}
+function splitScenes(script){
+ const out=[];const lines=script.replace(/\r/g,'').split(/\n+/).map(s=>s.trim()).filter(Boolean);
+ for(const ln of lines){if(ln.length<=60){out.push(ln);continue}
+  const parts=ln.split(/\s+/);let cur='';
+  const flush=()=>{if(cur)out.push(cur);cur=''};
+  for(const p of parts){if(p.length>70){flush();let buf='';for(const g of SEG.segment(p)){if(buf.length+g.segment.length>45&&buf.length>20){out.push(buf);buf=''}buf+=g.segment}if(buf)out.push(buf);continue}
+   if(!cur)cur=p;else if(cur.length>=25&&cur.length+p.length>55){flush();cur=p}else cur+=' '+p}
+  flush()}
+ const merged=[];for(const s of out){const L=[...s].filter(isLetter).length;if(merged.length&&L<8&&merged[merged.length-1].length<70)merged[merged.length-1]+=' '+s;else merged.push(s)}
+ if(merged.length>1){const f=merged[0];if([...f].filter(isLetter).length<8){merged.splice(0,2,f+' '+merged[1])}}
+ return merged}
+const has=(t,ks)=>ks.find(k=>t.includes(k));
+const hasE=(t,ks)=>ks.find(k=>{let i=t.indexOf(k);while(i>=0){if(k.startsWith('ไม่')||!/ไม่(มีวัน)?\s*$/.test(t.slice(Math.max(0,i-8),i)))return true;i=t.indexOf(k,i+1)}return false});
+function autoRecipe(o){
+ const R=rng(o.seed*7919+13),texts=splitScenes(o.script);if(!texts.length)throw new Error('ยังไม่มีบท');
+ const cast=JSON.parse(JSON.stringify(CASTS[o.cast]||CASTS.m1)),ids=Object.keys(cast),two=ids.length>1,wk=WHO_KEYS[o.cast]||{};
+ const shotsA=['medium','close','low','medium','high','close','ots','zoom_slow','medium','eyes'];const sOff=Math.floor(R()*shotsA.length);
+ const rot=BG_ROT[o.style]||BG_ROT.cinematic;let rotI=Math.floor(R()*rot.length),bg=rot[rotI],bgAge=0,lastWho='C1',whoRun=0,lastPunch=-5;
+ const scenes=texts.map((text,i)=>{
+  let nb=null;for(const[b,ks]of BG_KEYS)if(has(text,ks)){nb=b;break}
+  if(o.style==='cute'&&nb==='dark_fog')nb='plain';
+  let bgChanged=false;if(nb&&nb!==bg){bg=nb;bgAge=0;bgChanged=true}else if(!nb&&bgAge>=3&&R()<.6){rotI=(rotI+1)%rot.length;bg=rot[rotI];bgAge=0;bgChanged=true}
+  bgAge++;
+  let emo='talk';for(const[e,ks]of EMO)if(hasE(text,ks)){emo=e;break}
+  let shot=i===0?'wide':shotsA[(sOff+i)%shotsA.length],punchAt;
+  const pk=has(text,PUNCH);if(pk&&i>0&&i-lastPunch>2){shot='zoom_punch';punchAt=pk;lastPunch=i}
+  else if(emo==='think'&&/(ไหม|มั้ย|\?|หรือเปล่า|ยังไง|อย่างไร)\s*$/.test(text))shot='zoom_slow';
+  else if(bgChanged&&i>0&&R()<.5)shot='wide';
+  let who;if(two){const k2=wk.C2&&has(text,wk.C2),k1=wk.C1&&has(text,wk.C1);
+   if(k1&&k2)who='both';else if(k2)who='C2';else if(k1)who='C1';else{whoRun++;if(whoRun>2){lastWho=lastWho==='C1'?'C2':'C1';whoRun=1}who=lastWho}
+   if(shot==='wide'||shot==='ots')who='both';if(who!=='both')lastWho=who}else who='C1';
+  const pose=emo,face=FACE_OF[emo]||'neutral';
+  const sc={text,bg,shot};if(punchAt)sc.punchAt=punchAt;
+  const focus=who==='both'?(two&&wk.C2&&has(text,wk.C2)?'C2':'C1'):who;
+  sc.chars=makeChars(who,focus,pose,face,ids);sc.focus=focus;sc.talk=focus;
+  if(emo==='shock'||emo==='angry'||emo==='run')sc.motion='high';
+  sc.tr=i===0?'fade':emo==='shock'?'flash':bgChanged?(R()<.5?'fade':'slide'):(R()<.25?'zoom':'cut');
+  const num=findNumber(text),cs=[];if(i===0&&o.title)cs.push(num?{type:'title',text:o.title,until:num.at}:{type:'title',text:o.title});
+  if(num)cs.push({type:'bignumber',value:num.value,label:'',at:num.at});if(cs.length===1)sc.card=cs[0];else if(cs.length)sc.cards=cs;
+  return sc});
+ const last=texts[texts.length-1],q=/(ไหม|มั้ย|\?|หรือเปล่า|ยังไง|อย่างไร|อะไร)\s*[?？]*$/.test(last);
+ return{v:1,title:o.title||texts[0].slice(0,40),style:o.style,character_type:'monkey',motion:'normal',subs:{on:true,style:'red_pill'},
+  hud:{on:true,text:'นครลิง',sub:o.ep||''},cast,scenes,
+  end:{badge:'จบ',headline:q?last:(o.title||'คุณคิดยังไง?'),cta:'คอมเมนต์บอกหน่อย 👇',hold:3},auto:{seed:o.seed,cast:o.cast}}}
+function makeChars(who,focus,pose,face,ids){
+ const P=(id,x,flip,isF)=>{const c={id,x,pose:isF?pose:'idle',face:isF?face:'neutral',flip};if(isF&&pose==='walk')c.to=clamp(x+(flip?-.12:.12),.15,.85);return c};
+ if(who==='both'&&ids.length>1)return[P(ids[0],.3,false,focus===ids[0]),P(ids[1],.72,true,focus===ids[1])];
+ return[P(who==='both'?ids[0]:who,.5,false,true)]}
+
+/* ===== หน้าแก้ทีละฉาก ===== */
+const OPT={
+ bg:[['city_night','เมืองกลางคืน'],['street_night','ถนนกลางคืน'],['room_night','ห้องกลางคืน'],['office','ออฟฟิศ'],['lab','ห้องแล็บ'],['sky_day','ท้องฟ้ากลางวัน'],['dark_fog','หมอกมืด'],['rural_night','ชนบทกลางคืน'],['palace','วัง'],['plain','พื้นเรียบ']],
+ shot:[['wide','ไกล เห็นทั้งตัว'],['medium','ระยะกลาง'],['close','ใกล้หน้า'],['eyes','ใกล้มากที่ตา'],['low','มุมเงย'],['high','มุมก้ม'],['ots','ข้ามไหล่'],['pov','มุมคนดู'],['pan','แพนกล้อง'],['zoom_slow','ซูมช้า'],['zoom_punch','ซูมกระแทก']],
+ pose:[['talk','พูด'],['idle','ยืนเฉย'],['walk','เดิน'],['run','วิ่ง'],['point','ชี้'],['shock','ตกใจ'],['cheer','ดีใจชูมือ'],['sad','เศร้า'],['angry','โกรธ'],['think','คิด']],
+ face:[['neutral','ปกติ'],['happy','ยิ้ม'],['sad','เศร้า'],['angry','โกรธ'],['shock','ตกใจ'],['think','สงสัย']],
+ tr:[['cut','ตัดทันที'],['fade','จางดำ'],['flash','แฟลชขาว'],['zoom','ซูมเข้า'],['slide','เลื่อน']],
+ card:[['none','ไม่มีการ์ด'],['title','หัวข้อมุมบน'],['text','ข้อความ'],['bignumber','ตัวเลขใหญ่']]};
+function el(tag,props,...kids){const e=document.createElement(tag);Object.assign(e,props||{});kids.forEach(k=>k!=null&&e.append(k));return e}
+function sel(opts,val,on){const s=el('select');opts.forEach(([v,l])=>s.append(el('option',{value:v,textContent:l})));s.value=val;if(s.value!==val&&val!=null){s.prepend(el('option',{value:val,textContent:val}));s.value=val}s.onchange=()=>on(s.value);return s}
+function fld(label,ctrl,full){return el('label',{className:full?'full':''},label,ctrl)}
+function sceneCard(sc){return(sc.cards&&sc.cards[0])||sc.card||null}
+function setSceneCard(sc,c){if(sc.cards&&sc.cards.length){if(c)sc.cards[0]=c;else sc.cards.shift();if(!sc.cards.length)delete sc.cards}else if(c)sc.card=c;else delete sc.card}
+function buildEditor(){
+ const box=$('#edList');box.innerHTML='';const r=App.r;if(!r){$('#edCard').classList.add('hide');return}
+ $('#edCard').classList.remove('hide');const ids=Object.keys(r.cast||{C1:{}});
+ const whoOpts=ids.map(id=>[id,(r.cast&&r.cast[id]&&r.cast[id].name)||id]);if(ids.length>1)whoOpts.push(['both','ทั้งสองตัว']);
+ r.scenes.forEach((sc,i)=>{
+  const chars=sc.chars||[];const fid=sc.focus||sc.talk||(chars[0]&&chars[0].id)||ids[0];const fc=chars.find(c=>c.id===fid)||chars[0]||{};
+  const who=chars.length>1?'both':(chars[0]?chars[0].id:ids[0]);const pose=fc.pose||(sc.talk===fc.id?'talk':'idle'),face=fc.face||'neutral';
+  const d=el('details',{className:'sc'});const sum=el('summary',{},el('b',{textContent:'ฉาก '+(i+1)}),el('span',{textContent:sc.text||''}));
+  const go=el('button',{className:'b',textContent:'▶ ดู',type:'button'});go.onclick=e=>{e.preventDefault();seekScene(i,true)};sum.append(go);d.append(sum);
+  const g=el('div',{className:'eg'});
+  const ch=fn=>v=>{fn(v);edited(i)};
+  const ta=el('textarea',{value:sc.text||''});ta.onchange=()=>{sc.text=ta.value.trim();sum.children[1].textContent=sc.text;edited(i)};
+  g.append(fld('บทพากย์ (ต้องตรงเสียง)',ta,1));
+  g.append(fld('ฉากหลัง',sel(OPT.bg,sc.bg||'plain',ch(v=>sc.bg=v))));
+  g.append(fld('มุมกล้อง',sel(OPT.shot,sc.shot||'wide',ch(v=>sc.shot=v))));
+  g.append(fld('ตัวละคร',sel(whoOpts,who,ch(v=>{const f=v==='both'?fid:v;sc.chars=makeChars(v,f,pose,face,ids);sc.focus=f;sc.talk=f;buildEditorKeep(i)}))));
+  g.append(fld('ท่าทาง',sel(OPT.pose,pose,ch(v=>{const c=(sc.chars||[]).find(c=>c.id===fid);if(!c)return;c.pose=v;if(v==='walk'&&c.to===undefined)c.to=clamp((c.x??.5)+(c.flip?-.12:.12),.15,.85);if(v!=='walk')delete c.to;sc.talk=fid}))));
+  g.append(fld('สีหน้า',sel(OPT.face,face,ch(v=>{const c=(sc.chars||[]).find(c=>c.id===fid);if(c)c.face=v}))));
+  g.append(fld('เปลี่ยนฉากแบบ',sel(OPT.tr,sc.tr||(i?'cut':'fade'),ch(v=>sc.tr=v))));
+  const cd=sceneCard(sc);const ctype=cd?(cd.type||'text'):'none';
+  const cin=el('input',{className:'in',value:cd?(cd.type==='bignumber'?String(cd.value??''):(cd.text||cd.title||'')):'',placeholder:'ข้อความบนการ์ด'});
+  cin.onchange=()=>{const c=sceneCard(sc);if(!c)return;if(c.type==='bignumber')c.value=cin.value;else c.text=cin.value;edited(i)};
+  g.append(fld('การ์ด',sel(OPT.card,ctype,ch(v=>{const old=sceneCard(sc);if(v==='none')return setSceneCard(sc,null);const c={...(old||{}),type:v};if(v==='bignumber'){c.value=c.value||cin.value||'0'}else c.text=c.text||cin.value||'';setSceneCard(sc,c);buildEditorKeep(i)}))));
+  g.append(fld('ข้อความการ์ด',cin));
+  d.append(g);box.append(d)});
+}
+function buildEditorKeep(i){buildEditor();const d=$('#edList').children[i];if(d)d.open=true}
+let edTimer=null;
+function edited(i){$('#rcp').value=JSON.stringify(App.r,null,1);clearTimeout(edTimer);edTimer=setTimeout(()=>{retime();seekScene(i,false)},120)}
+function seekScene(i,scroll){if(!App.tl)return;stop();const s=App.tl.scenes[i];if(!s)return;tOff=Math.min(s.end-.05,s.start+Math.min(1.2,(s.end-s.start)/2));draw();if(scroll&&window.innerWidth<900)pv.scrollIntoView({behavior:'smooth',block:'center'})}
+function genDraft(newSeed){
+ const script=$('#gScript').value.trim();if(!script)return $('#rcpSt').innerHTML='<span class="bad">วางบทก่อน</span>';
+ const prev=App.r&&App.r.auto;const seed=newSeed?((prev&&prev.seed)||1)+1:1;
+ try{const r=autoRecipe({script,title:$('#gTitle').value.trim(),ep:$('#gEp').value.trim(),cast:$('#gCast').value,style:$('#gStyle').value,seed});
+  const keep=App.align;App.id=null;loadRecipe(r);if(keep){App.align=keep;retime()}
+  $('#rcpSt').innerHTML=`<span class="ok">✓ สร้างร่างแล้ว ${r.scenes.length} ฉาก${newSeed?' (แบบที่ '+seed+')':''}</span> <span class="mu">ต่อไปใส่เสียงพากย์</span>`}
+ catch(e){$('#rcpSt').innerHTML=`<span class="bad">${e.message}</span>`}}
+function setMode(m){$('#autoBox').classList.toggle('hide',m!=='auto');$('#jsonBox').classList.toggle('hide',m!=='json');$('#mAuto').classList.toggle('on',m==='auto');$('#mJson').classList.toggle('on',m==='json')}
+
 function retime(){
  if(!App.r)return;const seg=segScript(App.r);let times;
  const key=hashStr(seg.norm);
@@ -380,7 +539,7 @@ function loadRecipe(txt,silent){
   if(!o.scenes||!o.scenes.length)throw new Error('ไม่มี scenes');
   App.r=o;App.align=al;App.opt.subOn=!(o.subs&&o.subs.on===false);App.opt.subStyle=(o.subs&&o.subs.style)||'red_pill';$('#subOn').checked=App.opt.subOn;$('#subStyle').value=App.opt.subStyle;
   $('#rcp').value=JSON.stringify(o,null,1);
-  $('#rcpSt').innerHTML=`<span class="ok">✓ ${o.title||'ไม่มีชื่อ'} · ${o.scenes.length} ฉาก</span>`;retime();return true}
+  $('#rcpSt').innerHTML=`<span class="ok">✓ ${o.title||'ไม่มีชื่อ'} · ${o.scenes.length} ฉาก</span>`;retime();buildEditor();return true}
  catch(e){if(!silent)$('#rcpSt').innerHTML=`<span class="bad">สูตรอ่านไม่ได้: ${e.message}</span>`;return false}
 }
 async function loadAudio(blob,name){
@@ -486,6 +645,7 @@ $('#rcpDemo').onclick=()=>{App.id=null;loadRecipe(JSON.parse(JSON.stringify(DEMO
 $('#rcpFile').onchange=async e=>{const f=e.target.files[0];if(f){App.id=null;loadRecipe(await f.text())}e.target.value=''};
 $('#bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#libSt').textContent='กำลังเปิด...';try{await openPack(await f.text());$('#libSt').textContent='';show('make')}catch(err){$('#libSt').innerHTML='<span class="bad">เปิดไฟล์ไม่ได้: '+err.message+'</span>'}};
 $('#aud').onchange=async e=>{const f=e.target.files[0];if(f){stop();tOff=0;try{await loadAudio(f,f.name)}catch(err){$('#audSt').innerHTML='<span class="bad">อ่านไฟล์เสียงไม่ได้</span>'}}e.target.value=''};
+$('#mAuto').onclick=()=>setMode('auto');$('#mJson').onclick=()=>setMode('json');$('#gen').onclick=()=>genDraft(false);$('#regen').onclick=()=>genDraft(true);
 $('#asr').onclick=runASR;$('#exp').onclick=exportMp4;$('#save').onclick=saveLib;
 $('#play').onclick=()=>playing?stop():play();
 $('#seek').oninput=e=>{const was=playing;stop();tOff=e.target.value/100;draw();if(was)play()};
@@ -493,7 +653,7 @@ $('#subOn').onchange=e=>{App.opt.subOn=e.target.checked;syncOpt();draw()};$('#su
 if(/Android|iPhone/i.test(navigator.userAgent))$('#model').value='onnx-community/whisper-base_timestamped';else $('#model').value='onnx-community/whisper-small_timestamped';
 document.fonts.load(`800 88px Kanit`).finally(()=>{draw()});
 if('serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');
-window.App=App;window.renderAtTime=renderAtTime;window.loadRecipe=loadRecipe;window.alignWords=alignWords;window.segScript=segScript;
+window.App=App;window.renderAtTime=renderAtTime;window.autoRecipe=autoRecipe;window.findNumber=findNumber;window.splitScenes=splitScenes;window.loadRecipe=loadRecipe;window.alignWords=alignWords;window.segScript=segScript;
 </script>
 </body>
 </html>
