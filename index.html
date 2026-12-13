@@ -48,7 +48,7 @@ input[type=file]{display:none}
 </head>
 <body>
 <header><img src="icon-192.png" alt=""><b>นครลิง Studio</b>
-<nav class="tabs"><button id="tabMake" class="on">สร้างคลิป</button> <button id="tabLib">คลัง</button></nav></header>
+<nav class="tabs"><button id="tabMake" class="on">สร้างคลิป</button> <button id="tabLib">เปิดคลิปเก่า</button></nav></header>
 <main>
 <section id="make" class="grid">
  <div>
@@ -83,16 +83,16 @@ input[type=file]{display:none}
   </div>
   <div class="card"><h3><span>4</span>ส่งออกคลิป</h3>
    <button class="b p" id="exp">Export MP4 1080×1920</button>
-   <button class="b" id="save">บันทึกลงคลัง</button>
+   <button class="b" id="save">บันทึกคลิปไป Drive</button>
    <div class="bar"><i id="expBar"></i></div><div class="st" id="expSt"></div>
    <div class="row" id="expOut"></div>
   </div>
  </div>
 </section>
 <section id="libv" class="hide">
- <div class="card"><h3>คลังสูตรคลิป</h3><div class="mu">เก็บสูตร + เสียง + เวลาซับไว้ในเครื่อง export MP4 ใหม่ได้ทุกเมื่อ ไม่ต้องเก็บไฟล์ MP4</div>
- <label class="b">นำเข้าไฟล์สำรอง<input type="file" id="bkIn" accept=".json"></label>
- <div id="libList"></div></div>
+ <div class="card"><h3>เปิดคลิปที่บันทึกไว้ใน Drive</h3><div class="mu">ไฟล์ .txt ที่บันทึกไว้มีทั้งสูตร เสียง และเวลาซับ เปิดแล้ว export MP4 ใหม่ได้เลย แอปไม่เก็บอะไรไว้ในเครื่อง</div>
+ <label class="b p">เลือกไฟล์จาก Drive<input type="file" id="bkIn" accept=".txt,.json,text/plain,application/json"></label>
+ <div class="mu" style="margin-top:8px">ตอนเลือกไฟล์ กด ☰ แล้วเลือก Drive</div><div class="st" id="libSt"></div></div>
 </section>
 </main>
 <script>
@@ -447,32 +447,44 @@ async function exportMp4(){
   for(let i=0;i<N;i++){const t=i/FPS;renderAtTime(cx,t,1);await vs.add(t,1/FPS);
    if(i%15===0){const p=i/N,el=(performance.now()-st)/1000;$('#expBar').style.width=(p*100).toFixed(1)+'%';$('#expSt').textContent=`กำลังสร้าง ${(p*100).toFixed(0)}%${p>.03?' · เหลือประมาณ '+Math.ceil(el/p*(1-p))+' วินาที':''}`;await new Promise(r=>setTimeout(r,0))}}
   vs.close();await out.finalize();
-  const blob=new Blob([out.target.buffer],{type:'video/mp4'}),name=(App.r.title||'clip').replace(/[^\p{L}\p{N} _-]/gu,'').trim()+'.mp4';
+  const blob=new Blob([out.target.buffer],{type:'video/mp4'}),name=safeName(App.r.title)+'.mp4';
   const url=URL.createObjectURL(blob);$('#expBar').style.width='100%';
   $('#expSt').innerHTML=`<span class="ok">✓ เสร็จ ${(blob.size/1e6).toFixed(1)} MB · 1080×1920 · ${vc.toUpperCase()}${as?'':' · ไม่มีเสียง'}</span>`;
-  const a=document.createElement('a');a.href=url;a.download=name;a.className='b p';a.textContent='ดาวน์โหลด MP4';a.style.textDecoration='none';$('#expOut').append(a);
-  const f=new File([blob],name,{type:'video/mp4'});if(navigator.canShare&&navigator.canShare({files:[f]})){const b=document.createElement('button');b.className='b';b.textContent='แชร์ไป CapCut/แอปอื่น';b.onclick=()=>navigator.share({files:[f]}).catch(()=>{});$('#expOut').append(b)}
+  const f=new File([blob],name,{type:'video/mp4'});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){const b=document.createElement('button');b.className='b p';b.textContent='แชร์ MP4 ไป CapCut / Drive';b.onclick=()=>navigator.share({files:[f]}).catch(()=>{});$('#expOut').append(b)}
+  const a=document.createElement('a');a.href=url;a.download=name;a.className='b';a.textContent='ดาวน์โหลดลงเครื่อง';a.style.textDecoration='none';$('#expOut').append(a);
  }catch(e){$('#expSt').innerHTML=`<span class="bad">export ไม่สำเร็จ: ${e.message||e}</span>`}
  $('#exp').disabled=false;
 }
-/* คลัง (IndexedDB) */
-const DB=new Promise((ok,no)=>{const q=indexedDB.open('nakonling',1);q.onupgradeneeded=()=>q.result.createObjectStore('clips',{keyPath:'id'});q.onsuccess=()=>ok(q.result);q.onerror=()=>no(q.error)});
-async function dbDo(mode,fn){const db=await DB;return new Promise((ok,no)=>{const tx=db.transaction('clips',mode),st=tx.objectStore('clips');const q=fn(st);tx.oncomplete=()=>ok(q&&q.result);tx.onerror=()=>no(tx.error)})}
+/* บันทึก/เปิดคลิปผ่าน Google Drive (ไม่เก็บในเครื่อง) */
+try{indexedDB.deleteDatabase('nakonling')}catch(_){}
 function syncOpt(){if(!App.r)return;App.r.subs={...(App.r.subs||{}),on:App.opt.subOn,style:App.opt.subStyle}}
-async function saveLib(){if(!App.r)return;syncOpt();App.id=App.id||Date.now().toString(36);await dbDo('readwrite',s=>s.put({id:App.id,title:App.r.title||'ไม่มีชื่อ',recipe:App.r,align:App.align,audio:App.audioFile||null,dur:App.tl?App.tl.dur:0,updated:Date.now()}));$('#expSt').innerHTML='<span class="ok">✓ บันทึกลงคลังแล้ว</span>';listLib()}
-async function listLib(){const all=(await dbDo('readonly',s=>s.getAll())||[]).sort((a,b)=>b.updated-a.updated);const L=$('#libList');L.innerHTML=all.length?'':'<p class="mu">ยังไม่มีคลิปในคลัง</p>';
- for(const it of all){const d=document.createElement('div');d.className='lib';d.innerHTML=`<div><b></b><span class="mu">${new Date(it.updated).toLocaleDateString('th-TH')} · ${Math.round(it.dur)} วิ · ${it.audio?'มีเสียง':'ไม่มีเสียง'}${it.align?' · ซับตรงเสียง '+it.align.pct+'%':''}</span></div>`;d.querySelector('b').textContent=it.title;
-  const bt=(t,f)=>{const b=document.createElement('button');b.className='b';b.textContent=t;b.onclick=f;d.append(b)};
-  bt('เปิด',async()=>{App.id=it.id;loadRecipe({recipe:it.recipe,align:it.align});if(it.audio)await loadAudio(it.audio,'เสียงจากคลัง');show('make')});
-  bt('สำรอง',()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({recipe:it.recipe,align:it.align},null,1)],{type:'application/json'}));a.download=(it.title||'clip')+'.json';a.click()});
-  bt('ลบ',async()=>{if(confirm('ลบ "'+it.title+'" ?')){await dbDo('readwrite',s=>s.delete(it.id));listLib()}});L.append(d)}}
-function show(v){$('#make').classList.toggle('hide',v!=='make');$('#libv').classList.toggle('hide',v!=='lib');$('#tabMake').classList.toggle('on',v==='make');$('#tabLib').classList.toggle('on',v==='lib');if(v==='lib')listLib()}
+const safeName=s=>(s||'clip').replace(/[^\p{L}\p{M}\p{N} _-]/gu,'').trim()||'clip';
+function b64(buf){const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)}
+async function saveLib(){
+ if(!App.r)return $('#expSt').innerHTML='<span class="bad">ใส่สูตรคลิปก่อน</span>';syncOpt();
+ $('#expSt').textContent='กำลังเตรียมไฟล์...';
+ const pack={app:'nakonling',v:1,recipe:App.r,align:App.align};
+ if(App.audioFile){pack.audioType=App.audioFile.type||'audio/wav';pack.audio=b64(await App.audioFile.arrayBuffer())}
+ const f=new File([JSON.stringify(pack)],safeName(App.r.title)+'.txt',{type:'text/plain'});
+ if(navigator.canShare&&navigator.canShare({files:[f]})){
+  $('#expSt').innerHTML=`<span class="mu">เลือก "ไดรฟ์" ในหน้าแชร์ (${(f.size/1e6).toFixed(1)} MB)</span>`;
+  try{await navigator.share({files:[f],title:App.r.title||'คลิป'});$('#expSt').innerHTML='<span class="ok">✓ ส่งไปบันทึกแล้ว</span>'}catch(e){$('#expSt').innerHTML='<span class="mu">ยกเลิกการบันทึก</span>'}}
+ else{const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=f.name;a.click();$('#expSt').innerHTML='<span class="ok">✓ ดาวน์โหลดไฟล์แล้ว ย้ายไป Drive ได้เลย</span>'}
+}
+async function openPack(txt){
+ const o=JSON.parse(txt);if(!loadRecipe(o.recipe?{recipe:o.recipe,align:o.align}:o))throw new Error('ไฟล์ไม่ถูกต้อง');
+ if(o.audio){const bin=atob(o.audio),u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);await loadAudio(new Blob([u],{type:o.audioType||'audio/wav'}),'เสียงจากไฟล์ที่บันทึก')}
+ else $('#audSt').textContent='ไฟล์นี้ไม่มีเสียง เลือกไฟล์เสียงอีกครั้ง';
+ const al=o.align;if(al){App.align=al;retime();$('#asrSt').innerHTML=`<span class="ok">✓ ใช้เวลาซับที่บันทึกไว้ (${al.pct}%) ไม่ต้องฟังเสียงใหม่</span>`}
+}
+function show(v){$('#make').classList.toggle('hide',v!=='make');$('#libv').classList.toggle('hide',v!=='lib');$('#tabMake').classList.toggle('on',v==='make');$('#tabLib').classList.toggle('on',v==='lib');}
 /* ปุ่ม */
 $('#tabMake').onclick=()=>show('make');$('#tabLib').onclick=()=>show('lib');
 $('#rcpLoad').onclick=()=>{App.id=null;loadRecipe($('#rcp').value)};
 $('#rcpDemo').onclick=()=>{App.id=null;loadRecipe(JSON.parse(JSON.stringify(DEMO)))};
 $('#rcpFile').onchange=async e=>{const f=e.target.files[0];if(f){App.id=null;loadRecipe(await f.text())}e.target.value=''};
-$('#bkIn').onchange=async e=>{const f=e.target.files[0];if(f&&loadRecipe(await f.text())){App.id=null;show('make');$('#audSt').textContent='เลือกไฟล์เสียงของคลิปนี้อีกครั้ง'}e.target.value=''};
+$('#bkIn').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;$('#libSt').textContent='กำลังเปิด...';try{await openPack(await f.text());$('#libSt').textContent='';show('make')}catch(err){$('#libSt').innerHTML='<span class="bad">เปิดไฟล์ไม่ได้: '+err.message+'</span>'}};
 $('#aud').onchange=async e=>{const f=e.target.files[0];if(f){stop();tOff=0;try{await loadAudio(f,f.name)}catch(err){$('#audSt').innerHTML='<span class="bad">อ่านไฟล์เสียงไม่ได้</span>'}}e.target.value=''};
 $('#asr').onclick=runASR;$('#exp').onclick=exportMp4;$('#save').onclick=saveLib;
 $('#play').onclick=()=>playing?stop():play();
