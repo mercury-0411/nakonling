@@ -50,14 +50,14 @@ autoRecipe=function(o){
   const pose=emo&&emo!=='talk'?emo:(nOnly?'talk':'idle'),face=FACE_OF[emo]||({cry:'cry',fear:'scared',laugh:'laugh',facepalm:'sad',sleep:'sleepy',eat:'happy'}[emo])||'neutral';
   const sit=/นั่ง/.test(text);
   const P=POS[Math.min(who.length,4)];
-  sc.chars=who.map((id,k)=>{const ch={id,x:P[k],pose:k===0?pose:(PRON_BOTH.some(w=>text.includes(w))?pose:'idle'),face:k===0||PRON_BOTH.some(w=>text.includes(w))?face:'neutral',flip:P[k]>.55};if(sit)ch.pose='sit';if(ch.pose==='walk')ch.to=clamp(ch.x+(ch.flip?-.12:.12),.12,.88);return ch});
+  sc.chars=who.map((id,k)=>{const ch={id,x:P[k],pose:k===0?pose:(PRON_BOTH.some(w=>text.includes(w))?pose:'idle'),face:k===0||PRON_BOTH.some(w=>text.includes(w))?face:'neutral',flip:P[k]>.55};if(sit)ch.pose=/เศร้า|นิ่ง|หมดหวัง/.test(text)?'sit_sad':'sit';if(ch.pose==='walk')ch.to=clamp(ch.x+(ch.flip?-.12:.12),.12,.88);return ch});
   sc.focus=who[0];sc.talk=who.includes(narr)?narr:'';
   if(sc.talk&&sc.chars.find(c=>c.id===narr).pose==='idle')sc.chars.find(c=>c.id===narr).pose='talk';
   /* พร็อพ */
   let pr=null;for(const[p,ks]of PROP_KEYS)if(has(text,ks)){pr={type:p,at:has(text,ks)};break}
   if(pr&&pr.type!==lastProp){lastProp=pr.type;const f=sc.chars[0];
    if(['give','hold'].includes(f.pose)&&!['train','car','bus','plane','boat','house_p','bed','table','bench','door','tree_p'].includes(pr.type)){f.hold=pr.type}
-   else if(pr.type==='train'){sc.props=[{type:'train',x:.5,y:-430,s:.32,at:pr.at,back:true}];if(/^rail/.test(bg)&&last[0]!==narr){sc.chars=last.map((id,k)=>({id,x:POS[last.length][k],pose:'sit',face:'sad',flip:POS[last.length][k]>.55}));sc.focus=last[0];sc.talk='';sc.shot='two_shot'}}
+   else if(pr.type==='train'){sc.props=[{type:'train',x:.5,y:-430,s:.32,at:pr.at,back:true}];if(/^rail/.test(bg)&&last[0]!==narr){sc.chars=last.map((id,k)=>({id,x:POS[last.length][k],pose:'sit_sad',face:'cry',flip:POS[last.length][k]>.55}));sc.focus=last[0];sc.talk='';sc.shot='two_shot'}}
    else{const fl=['heart_p','broken_heart','question','exclaim','bulb','star_p','plane'].includes(pr.type);const px=f.x>.5?.2:.8;sc.props=[{type:pr.type,x:who.length>2?.5:px,s:fl?.9:.85,at:pr.at,float:fl}]}}
   else if(!pr)lastProp='';
   /* เอฟเฟกต์ */

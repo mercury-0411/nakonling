@@ -87,7 +87,7 @@ const HAIR_LIST=[['short','สั้น'],['long','ยาว'],['bun','มวย
 const ACC_LIST=[['glasses','แว่น'],['sunglasses','แว่นดำ'],['hat','หมวกทรงสูง'],['cap','หมวกแก๊ป'],['crown','มงกุฎ'],['helmet','หมวกทหาร'],['bow','โบว์'],['flower','ดอกไม้ที่ผม'],['headphones','หูฟัง'],['mustache','หนวด'],['beard','เครา'],['scarf','ผ้าพันคอ'],['cape','ผ้าคลุม'],['backpack','กระเป๋าเป้'],['necklace','สร้อย'],['eyepatch','ที่ปิดตา'],['bandage','พลาสเตอร์'],['tie','เนกไท'],['watch_red','นาฬิกาแดง'],['watch_gold','นาฬิกาทอง']];
 function applyOutfit(ch,k){const o=OUTFITS[k];if(!o)return;ch.outfit=k;if(o.shirt){ch.shirt=o.shirt;ch.pants=o.pants}else{delete ch.shirt;delete ch.pants}const keep=(ch.acc||[]).filter(a=>ACC_LIST.some(x=>x[0]===a)&&!['crown','helmet','cape','tie'].includes(a));ch.acc=[...new Set([...keep,...o.acc])]}
 
-const POSE_LIST=[['talk','พูด'],['idle','ยืนเฉย'],['walk','เดิน'],['run','วิ่ง'],['point','ชี้'],['wave','โบกมือ'],['shock','ตกใจ'],['fear','กลัว ตัวสั่น'],['cheer','ดีใจชูมือ'],['laugh','หัวเราะ'],['dance','เต้น'],['jump','กระโดด'],['sad','เศร้า'],['cry','ร้องไห้'],['facepalm','กุมหน้า'],['angry','โกรธ'],['think','คิด'],['shrug','ยักไหล่'],['phone','คุยโทรศัพท์'],['give','ยื่นของ'],['hold','ถือของ'],['sit','นั่ง'],['sleep','หลับ'],['float','ลอย']];
+const POSE_LIST=[['talk','พูด'],['idle','ยืนเฉย'],['walk','เดิน'],['run','วิ่ง'],['point','ชี้'],['wave','โบกมือ'],['shock','ตกใจ'],['fear','กลัว ตัวสั่น'],['cheer','ดีใจชูมือ'],['laugh','หัวเราะ'],['dance','เต้น'],['jump','กระโดด'],['sad','เศร้า'],['cry','ร้องไห้'],['facepalm','กุมหน้า'],['angry','โกรธ'],['think','คิด'],['shrug','ยักไหล่'],['phone','คุยโทรศัพท์'],['give','ยื่นของ'],['hold','ถือของ'],['sit','นั่ง'],['sit_sad','นั่งกุมหน้าเศร้า'],['sleep','หลับ'],['float','ลอย']];
 const FACE_LIST=[['neutral','ปกติ'],['happy','ยิ้ม'],['laugh','หัวเราะ'],['sad','เศร้า'],['cry','ร้องไห้'],['angry','โกรธ'],['shock','ตกใจ'],['scared','กลัว'],['think','สงสัย'],['smug','ยิ้มเยาะ'],['evil','ร้าย'],['love','ตาหัวใจ'],['sleepy','ง่วง'],['blank','เหม่อ']];
 
 function drawGhost(c,ch,o,S){const t=o.t,col=ch.fur||'#f4f4f8';c.save();c.translate(o.x,o.y);c.scale(o.s,o.s);c.fillStyle='rgba(0,0,0,.25)';ell(c,0,0,110,20);c.fill();if(o.flip)c.scale(-1,1);c.translate(0,-120+Math.sin(t*2)*22);c.globalAlpha=.92;
@@ -182,6 +182,7 @@ drawChar=function(c,ch,o,S){
   case'give':aL=.95;aR=-.95;break;
   case'hold':aL=.7;aR=-.7;break;
   case'sit':sit=1;legLen=D.leg*.5;lL=.6;lR=-.6;aL=.35;aR=-.35;bob=Math.sin(t*2)*3;break;
+  case'sit_sad':sit=1;legLen=D.leg*.5;lL=.6;lR=-.6;aL=-2.95;aR=2.95;bob=Math.sin(t*5)*4;tilt=.06;df('cry');break;
   case'sleep':aL=.04;aR=-.04;tilt=.12;bob=Math.sin(t*1.5)*6;df('sleepy');break;
   case'float':bob=-60+Math.sin(t*2)*25;aL=.6;aR=-.6;lL=.2;lR=-.2;break;
  }
