@@ -17,7 +17,7 @@ function whoFor(text,cast,ids,narr,last){
  const nonN=hit.filter(id=>id!==narr);
  if(nonN.length)return nonN.slice(0,3);
  if(hit.length)return hit;
- if(PRON_BOTH.some(k=>text.includes(k))&&ids.length>1){const u=[...new Set([narr,...last])];return(u.length>1?u:ids).slice(0,3)}
+ if(PRON_BOTH.some(k=>text.includes(k))&&ids.length>1){if(last.length>1)return last;const u=[...new Set([narr,...last])];return(u.length>1?u:ids).slice(0,3)}
  if(PRON_ONE.some(k=>text.includes(k))&&last.length&&last[0]!==narr)return last.slice(0,1);
  return[narr]}
 

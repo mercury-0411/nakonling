@@ -41,6 +41,9 @@ const CALM=new Set(['cute','chibi','bright','paper']);
 function restage(r,seed){
  const R=rng((seed||1)*104729+11),sc=r.scenes;let lastCat='',sinceAngle=0,side=R()<.5?1:-1;const recent=[];
  sc.forEach((s,i)=>{
+  /* ตัดการ์ดตัวเลขที่ไม่มีความหมาย เช่น "ทั้งสองตัว" → 2 ตัว */
+  const junk=c=>c&&c.type==='bignumber'&&/^\s*[1-3]\s*(ตัว|คน|อย่าง|ครั้ง)\s*$/.test(String(c.value||''));
+  if(junk(s.card))delete s.card;if(s.cards){s.cards=s.cards.filter(c=>!junk(c));if(!s.cards.length)delete s.cards;else if(s.cards.length===1){s.card=s.cards[0];delete s.cards}}
   const n=(s.chars||[]).length;
   if(i>0&&!FIXED.has(s.shot)){
    const want=[...'WMC'].filter(c=>c!==lastCat);let cat=want[Math.floor(R()*want.length)];

@@ -37,7 +37,7 @@ autoRecipe=function(o){const r=_auto(o);if(!cur)return r;
  r.template=cur.id;
  /* แทรกมุมกล้องประจำแนว (ไม่แตะฉากแรก ฉากซูมกระแทก และฉากที่มีหลายตัวกับมุมใกล้) */
  if(cur.shots&&cur.shots.length){const R=rng((o.seed||1)*523+cur.id.length);
-  r.scenes.forEach((sc,i)=>{if(i===0||['zoom_punch','crash_zoom','zoom_slow'].includes(sc.shot))return;if(R()<.4){let sh=cur.shots[Math.floor(R()*cur.shots.length)];const n=(sc.chars||[]).length;if(n>1&&['eyes','close'].includes(sh))sh='two_shot';const prev=r.scenes[i-1].shot;if(sh!==prev){sc.shot=sh;if(['side','truck','arc'].includes(sh))(sc.chars||[]).forEach(c=>c.turn=true)}}})}
+  r.scenes.forEach((sc,i)=>{if(i===0||['zoom_punch','crash_zoom','zoom_slow'].includes(sc.shot))return;if(R()<.4){let sh=cur.shots[Math.floor(R()*cur.shots.length)];const n=(sc.chars||[]).length;if(n>1&&['eyes','close'].includes(sh))sh='two_shot';if(n<2&&sh==='two_shot')sh='medium';const prev=r.scenes[i-1].shot;if(sh!==prev){sc.shot=sh;if(['side','truck','arc'].includes(sh))(sc.chars||[]).forEach(c=>c.turn=true)}}})}
  return r};
 window.autoRecipe=autoRecipe;
 const css=document.createElement('style');css.textContent='.tplRow{display:flex;gap:8px;align-items:center;margin-bottom:6px}.tplRow select{flex:1}.tplLab{font-weight:700;color:#ff6b72}.tplInfo{margin-bottom:8px}';document.head.append(css);
