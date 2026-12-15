@@ -639,7 +639,7 @@ async function exportMp4(){
   $('#expSt').textContent='กำลังรวมเสียงพากย์ + เพลง + เอฟเฟกต์...';const mixA=typeof finalMix==='function'?await finalMix():App.audio;let as=null;if(mixA){const acd=await MB.getFirstEncodableAudioCodec(['aac','opus'],{numberOfChannels:mixA.numberOfChannels,sampleRate:mixA.sampleRate,bitrate:192e3});if(acd){as=new MB.AudioBufferSource({codec:acd,bitrate:192e3});out.addAudioTrack(as)}}
   await out.start();const N=Math.ceil(App.tl.dur*FPS),st=performance.now();
   if(as){await as.add(mixA);as.close()}
-  for(let i=0;i<N;i++){const t=i/FPS;renderAtTime(cx,t,1);await vs.add(t,1/FPS);
+  for(let i=0;i<N;i++){const t=i/FPS;if(window.prepFrame)await window.prepFrame(t);renderAtTime(cx,t,1);await vs.add(t,1/FPS);
    if(i%15===0){const p=i/N,el=(performance.now()-st)/1000;$('#expBar').style.width=(p*100).toFixed(1)+'%';$('#expSt').textContent=`กำลังสร้าง ${(p*100).toFixed(0)}%${p>.03?' · เหลือประมาณ '+Math.ceil(el/p*(1-p))+' วินาที':''}`;await new Promise(r=>setTimeout(r,0))}}
   vs.close();await out.finalize();
   const blob=new Blob([out.target.buffer],{type:'video/mp4'}),name=safeName(App.r.title)+'.mp4';
@@ -699,5 +699,6 @@ window.App=App;window.renderAtTime=renderAtTime;window.autoRecipe=autoRecipe;win
 <script src="templates.js"></script>
 <script src="voice.js"></script>
 <script src="charlib.js"></script>
+<script src="video.js"></script>
 </body>
 </html>
