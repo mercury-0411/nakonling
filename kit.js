@@ -122,6 +122,7 @@ function drawHead(c,sp,ch,D,fur,fc,skin,ink,lw,S,t){const hy=D.hy,hr=D.hr;const 
  else if(sp==='alien'){c.beginPath();c.ellipse(0,hy-hr*.1,hr*1.08,hr*1.12,0,0,Math.PI*2);c.fillStyle=hg;c.fill();ol()}
  else{ell(c,0,hy,hr*(sp==='mouse'?.92:1),hr*(sp==='human'?1.06:1));c.fillStyle=hg;c.fill();ol()}
  /* หน้า/จมูก */
+ c.translate(ch._tx||0,0);
  if(sp==='monkey'){c.fillStyle=fc;ell(c,-40,hy-14,54,52);c.fill();ell(c,40,hy-14,54,52);c.fill();ell(c,0,hy+48,74,54);c.fill();c.fillStyle=shade(fc,-.35);ell(c,-11,hy+26,6,5);c.fill();ell(c,11,hy+26,6,5);c.fill()}
  else if(sp==='cat'||sp==='mouse'||sp==='dog'||sp==='bear'||sp==='rabbit'){const mw=sp==='dog'?70:sp==='bear'?62:52,mh=sp==='dog'?50:42;ell(c,0,hy+40,mw,mh);c.fillStyle=fc;c.fill();c.fillStyle=sp==='cat'||sp==='rabbit'||sp==='mouse'?'#e86a8a':'#1a1410';ell(c,0,hy+18,sp==='dog'||sp==='bear'?20:12,sp==='dog'||sp==='bear'?14:9);c.fill();
   if(sp!=='bear'&&sp!=='dog'){c.strokeStyle=shade(ink,.3);c.lineWidth=3;for(const s of[-1,1])for(let k=-1;k<=1;k++){c.beginPath();c.moveTo(s*40,hy+36+k*10);c.lineTo(s*(hr*1.15),hy+30+k*22);c.stroke()}}
@@ -214,6 +215,7 @@ drawChar=function(c,ch,o,S){
  if(acc.includes('scarf')){c.fillStyle=ch.scarfC||S.accent;rr(c,-D.bw*.42,D.sy-46,D.bw*.84,40,20);c.fill();rr(c,D.bw*.15,D.sy-20,36,110,16);c.fill()}
  if(acc.includes('hood')){c.fillStyle=shade(shirt,-.1);ell(c,0,D.hy+10,D.hr*1.25,D.hr*1.22);c.fill()}
  if(acc.includes('bandana')){const col=ch.scarfC||'#e03a2f';poly(c,[[-D.bw*.5,D.sy-40],[D.bw*.5,D.sy-40],[0,D.sy+90]],col);ell(c,0,D.sy-34,D.bw*.5,22);c.fillStyle=shade(col,-.15);c.fill()}
+ const tx=o.turn&&sp!=='robot'?D.hr*.26:0;ch=Object.assign({},ch,{_tx:tx});
  drawHead(c,sp,ch,D,fur,fc,skin,ink,lw,S,t);
  const E=drawEyes(c,sp,face,o,D,ink,t);const ey=E.ey,ex=hum?34:40,er=E.er;
  /* คิ้ว */
@@ -240,6 +242,7 @@ drawChar=function(c,ch,o,S){
  if(acc.includes('bandage')){c.save();c.translate(-ex,ey+er+30);c.rotate(-.5);c.fillStyle='#f2d0a8';rr(c,-26,-10,52,20,8);c.fill();c.restore()}
  if(face==='love'||o.pose==='sleep'){c.fillStyle=face==='love'?'#ff4d8a':'#fff';c.font=`800 54px ${FONT}`;c.textAlign='center';const p=(t*.7)%1;c.globalAlpha=1-p;if(face==='love')heart(c,D.hr*.9,D.hy-D.hr-p*80,22,'#ff4d8a');else{c.fillStyle=ink;c.fillText('Z',D.hr*.9+p*30,D.hy-D.hr-p*90);c.font=`800 36px ${FONT}`;c.fillText('z',D.hr*.6+p*20,D.hy-D.hr*.7-p*60)}c.globalAlpha=1}
  if(face==='angry'&&(o.pose==='angry')){c.strokeStyle='#e3262f';c.lineWidth=7;const x=D.hr*.75,y=D.hy-D.hr*.85;for(const[a,b]of[[[-14,-4],[-4,-14]],[[14,-4],[4,-14]],[[-14,4],[-4,14]],[[14,4],[4,14]]]){c.beginPath();c.moveTo(x+a[0],y+a[1]);c.quadraticCurveTo(x,y,x+b[0],y+b[1]);c.stroke()}}
+ c.translate(-tx,0);
  /* หมวก/ของบนหัว */
  const hy=D.hy,hr=D.hr,topY=sp==='robot'?hy-hr:hy-hr;
  if(acc.includes('hat')){c.fillStyle=ch.hat||'#111';rr(c,-hr*.75,topY-90,hr*1.5,100,10);c.fill();rr(c,-hr*1.15,topY+2,hr*2.3,20,10);c.fill()}
@@ -473,3 +476,22 @@ drawChar=function(c,ch,o,S){
  c.beginPath();c.rect(o.x-2000,o.y-4000,4000,4000+(neckY+60)*o.s);c.clip();_drawCharBase(c,ch,{...o2,noShadow:1},S);c.restore();
  emote(c,ch,o,S,baseFace,k)};
 function emote(c,ch,o,S,face,k){const e=o.emote||FACE_EMOTE[face];if(!e||e==='none'||!EMOTE[e])return;const hum=(ch.kind||'monkey')==='human';const y=o.y+(hum?-820:-800)*o.s*(k>1?1.25:1),x=o.x+(o.flip?-1:1)*150*o.s*k;c.save();c.translate(x,y+Math.sin(o.t*4)*8);c.scale(o.s*1.6,o.s*1.6);EMOTE[e](c,o.t);c.restore()}
+
+/* ---------- รูปของผู้ใช้เป็นฉาก ---------- */
+function imgFor(id){const r=App.r||{};const src=(r.images||{})[id]||id;if(!src)return null;if(!IMG_CACHE.has(src)){const im=new Image();im.onload=()=>{try{draw()}catch(_){}};im.src=src;IMG_CACHE.set(src,im)}return IMG_CACHE.get(src)}
+/* ---------- ฉากหน้าเบลอ (ให้ภาพมีมิติ) ---------- */
+const fgCache=new Map();
+const FG_KIND={railway:'post',railway_night:'post',forest:'leaf',forest_night:'leaf',park:'leaf',village:'leaf',jungle:'leaf',shop:'shelf',market:'leaf',classroom:'desk',classroom_dark:'desk',office:'desk',living_room:'plant',bedroom:'plant',room_night:'plant',city_night:'post',street_night:'post',rain_street:'post',cemetery:'grave',temple:'post',palace:'pillar',throne:'pillar',old_city:'post',wedding:'flower',hospital:'curtain',corridor:'pillar'};
+function getFg(kind,S){const k=kind+'|'+S.ink;if(fgCache.has(k))return fgCache.get(k);const c=document.createElement('canvas');c.width=W/2;c.height=H/2;const x=c.getContext('2d');x.scale(.5,.5);x.filter='blur(9px)';const dark=shade(S.ink,.05),R=rng(kind.length*31);
+ if(kind==='post'){x.fillStyle=dark;x.fillRect(-20,-50,120,H+100);x.fillRect(960,300,90,H)}
+ else if(kind==='leaf'){x.fillStyle='#163a1a';for(let i=0;i<9;i++){x.save();x.translate(i<5?R()*220-40:W-R()*220+40,R()*H*.4+(i%2?H*.65:0));x.rotate(R()*6);ell(x,0,0,140,48);x.fill();x.restore()}}
+ else if(kind==='shelf'){x.fillStyle='#3a3f48';x.fillRect(-30,0,150,H);['#e94b4b','#ffc93c','#3fa7f5'].forEach((col,i)=>{x.fillStyle=col;x.fillRect(-10,300+i*420,120,160)})}
+ else if(kind==='desk'){x.fillStyle='#5a3a22';x.fillRect(-60,H-280,520,60);x.fillRect(W-380,H-240,480,60)}
+ else if(kind==='plant'){x.fillStyle='#1e4a26';for(let i=0;i<6;i++){x.save();x.translate(W-60,H-200);x.rotate(-1.2+i*.35);ell(x,0,-160,50,170);x.fill();x.restore()}x.fillStyle='#6a3a22';x.fillRect(W-150,H-220,180,240)}
+ else if(kind==='grave'){x.fillStyle='#22262e';rr(x,-60,H-520,280,560,130);x.fill()}
+ else if(kind==='pillar'){x.fillStyle=dark;x.fillRect(-40,-50,170,H+100);x.fillRect(W-110,-50,170,H+100)}
+ else if(kind==='flower'){for(let i=0;i<14;i++){ell(x,R()*260-40+(i%2?W-200:0),H-R()*500,50,50);x.fillStyle=i%3?'#ff8fb1':'#fff';x.fill()}}
+ else if(kind==='curtain'){x.fillStyle='#9ecad0';x.fillRect(-40,-50,180,H+100)}
+ fgCache.set(k,c);return c}
+function drawForeground(c,sc,cam,t,S){const kind=sc.fg===false?null:(sc.fg||FG_KIND[sc.bg]);if(!kind)return;if(['eyes','crash_zoom','pov','top_down'].includes(cam.shot))return;const im=getFg(kind,S);const px=-(cam.fx-540)*.45+Math.sin(t*.3)*18,z=cam.shot==='wide'||cam.shot==='extreme_wide'?1:1.12;c.save();c.globalAlpha=.92;c.translate(540+px,960);c.scale(z,z);c.drawImage(im,-540,-960,W,H);c.restore()}
+SUB_LIST.unshift(['auto','อัตโนมัติ: ปกติ + เด้งตอนตื่นเต้น']);

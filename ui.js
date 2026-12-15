@@ -72,7 +72,7 @@ autoRecipe=function(o){
   return sc});
  const lastT=texts[texts.length-1],q=/(ไหม|มั้ย|\?|หรือเปล่า|ยังไง|อย่างไร|อะไร)\s*[?？]*$/.test(lastT);
  if(q){const ls=scenes[scenes.length-1];if(!ls.card&&!ls.cards)ls.card={type:'question',text:''}}
- return{v:1,title:o.title||texts[0].slice(0,40),style,character_type:'monkey',motion:'normal',fx:FX_DEF[style]||'none',subs:{on:true,style:style==='chibi'||style==='cute'?'yellow':'red_pill'},
+ return{v:1,title:o.title||texts[0].slice(0,40),style,character_type:'monkey',motion:'normal',fx:FX_DEF[style]||'none',subs:{on:true,style:'auto'},
   hud:{on:true,text:'นครลิง',sub:o.ep||''},cast,scenes,
   end:{badge:'จบ',headline:q?lastT:(o.title||'คุณคิดยังไง?'),cta:'คอมเมนต์บอกหน่อย 👇',hold:3},auto:{seed:o.seed,cast:o.cast}}};
 window.autoRecipe=autoRecipe;
@@ -95,6 +95,7 @@ genDraft=function(newSeed){
 $('#gen').onclick=()=>genDraft(false);$('#regen').onclick=()=>genDraft(true);
 
 /* ===== หน้าแก้ฉาก ===== */
+function shrinkImg(f){return new Promise((ok,no)=>{const im=new Image();im.onload=()=>{const k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(im.src);ok(c.toDataURL('image/jpeg',.85))};im.onerror=no;im.src=URL.createObjectURL(f)})}
 const nameOf=(r,id)=>(r.cast&&r.cast[id]&&r.cast[id].name)||id;
 function colorIn(val,on){const i=el('input',{type:'color',value:/^#[0-9a-f]{6}$/i.test(val||'')?val:'#888888',className:'clr'});i.oninput=()=>on(i.value);return i}
 function btn(txt,fn){const b=el('button',{className:'b',type:'button',textContent:txt});b.onclick=e=>{e.preventDefault();fn()};return b}
@@ -145,6 +146,11 @@ buildEditor=function(){
   g.append(fld('บทพากย์ (ต้องตรงเสียง)',ta,1));
   g.append(fld('ฉากหลัง',sel(BG_LIST,sc.bg||'plain',ch(v=>sc.bg=v))));
   g.append(fld('มุมกล้อง',sel(SHOT_LIST,sc.shot||'wide',ch(v=>sc.shot=v))));
+  const fi=el('input',{type:'file',accept:'image/*'});fi.onchange=async()=>{const f=fi.files[0];if(!f)return;const src=await shrinkImg(f);r.images=r.images||{};const id='img'+Date.now().toString(36);r.images[id]=src;sc.img=id;edited(i);buildEditorKeep(i)};
+  const ib=el('label',{className:'b'},sc.img?'เปลี่ยนรูป':'ใส่รูปของคุณเป็นฉากนี้',fi);fi.style.display='none';
+  g.append(fld('รูปภาพ (แทนฉากหลัง ซูมช้าอัตโนมัติ)',ib));
+  if(sc.img)g.append(btn('เอารูปออก',()=>{delete sc.img;edited(i);buildEditorKeep(i)}));
+  g.append(fld('ฉากหน้าเบลอ (เพิ่มมิติ)',sel([['','อัตโนมัติ'],['off','ปิด']],sc.fg===false?'off':'',ch(v=>{if(v==='off')sc.fg=false;else delete sc.fg}))));
   /* ตัวละครในฉาก */
   const cb=el('div',{className:'full accs'});ids.forEach(id=>{const on=chars.some(c=>c.id===id);const b=el('button',{type:'button',className:'chip'+(on?' on':''),textContent:nameOf(r,id)});b.onclick=e=>{e.preventDefault();const k=chars.findIndex(c=>c.id===id);if(k>=0)chars.splice(k,1);else chars.push({id,pose:'idle',face:'neutral'});const P=POS[Math.min(chars.length,4)]||[.5];chars.forEach((c,j)=>{c.x=P[j];c.flip=P[j]>.55;delete c.to});if(!chars.some(c=>c.id===sc.focus))sc.focus=chars[0]&&chars[0].id;edited(i);buildEditorKeep(i)};cb.append(b)});
   g.append(fld('ใครอยู่ในฉาก (กดเลือกได้หลายตัว)',cb,1));
