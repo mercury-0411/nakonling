@@ -1,5 +1,5 @@
-const C='nakonling-v7';
-const SHELL=['./','index.html','kit.js','ui.js','manifest.json','icon-192.png','icon-512.png'];
+const C='nakonling-v8';
+const SHELL=['./','index.html','kit.js','ui.js','studio.js','manifest.json','icon-192.png','icon-512.png'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(C).then(c=>c.addAll(SHELL)).catch(()=>{}));self.skipWaiting()});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x!==C).map(x=>caches.delete(x)))));self.clients.claim()});
 /* ไฟล์ของแอป: ลองเน็ตก่อน แต่ถ้าเน็ตช้าเกิน 3 วินาที ใช้ของที่เก็บไว้ทันที (กันค้างหน้าโลโก้) */
