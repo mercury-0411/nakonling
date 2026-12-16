@@ -124,6 +124,7 @@ details.sc summary span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsi
  <div class="mu" style="margin-top:8px">ตอนเลือกไฟล์ กด ☰ แล้วเลือก Drive</div><div class="st" id="libSt"></div></div>
 </section>
 </main>
+<script type="importmap">{"imports":{"three":"./lib3d/three.module.min.js"}}</script>
 <script>
 "use strict";
 const W=1080,H=1920,FLOOR=1500,FPS=30;
@@ -393,6 +394,8 @@ function renderAtTime(c,t,scale){
  c.translate(540+shx,960+shy);let z=cam.z;if(tr==='zoom'&&tp<1)z*=lerp(1.18,1,eo(tp));if(tr==='spin'&&tp<1){c.rotate((1-eo(tp))*.5);z*=lerp(1.4,1,eo(tp))}if(cam.rot)c.rotate(cam.rot);c.scale(z,z);if(cam.shot==='top_down')c.transform(1,0,0,.86,0,-80);
  if(cam.shot==='low')c.transform(1,0,0,1.07,0,60);if(cam.shot==='high')c.transform(1,0,0,.93,0,-40);
  c.translate(-cam.fx,-cam.fy);
+ const use3=!!(window.N3D&&N3D.on(r,sc));
+ if(use3){N3D.draw(c,{sc,cam,lt,dur,t,tl,tk:talkAt(tl,t),amp,S,shx,shy});if(typeof drawScenePropsAt==='function'&&sc.props)drawScenePropsAt(c,sc,t,S)}else{
  const dof=['close','eyes','ots','crash_zoom','dolly_in','dutch','handheld'].includes(cam.shot)&&!sc.img;
  c.drawImage(dof?getBgBlur(sc.bg||'plain',S):getBg(sc.bg||'plain',S),-BGX+(cam.fx-540)*.12,-BGY+(cam.fy-960)*.08,BW,BH);
  if(sc.img&&typeof IMG_CACHE!=='undefined'){const im=imgFor(sc.img);if(im&&im.complete&&im.naturalWidth){const k=clamp(lt/Math.max(.5,dur),0,1),zz=1.04+.12*eio(k),sc0=Math.max(BW/im.naturalWidth,BH/im.naturalHeight)*zz,w=im.naturalWidth*sc0,h=im.naturalHeight*sc0,px=(sc.imgPan||0)*(k-.5)*120;c.drawImage(im,540-w/2+px+(cam.fx-540)*.12,960-h/2+(cam.fy-960)*.08,w,h)}}
@@ -401,8 +404,9 @@ function renderAtTime(c,t,scale){
  if(typeof drawScenePropsAt==='function'&&sc.props&&sc.props.some(p=>p.back))drawScenePropsAt(c,{props:sc.props.filter(p=>p.back)},t,S);
  for(const q of chars){glow(c,q.x,q.y,230*q.s,S.glow,.18);const talking=q.o.pose==='talk'||(sc.talk&&sc.talk===q.o.id);drawChar(c,q.ch,{x:q.x,y:q.y,s:q.s,pose:q.o.pose||(talking?'talk':'idle'),face:q.o.face,flip:q.o.flip,t:t*(amp>1?1.15:1),amp,talk:talking?tk:0,seed:(q.o.id||'x').charCodeAt(0)*.37,emote:q.o.emote,hold:q.o.hold,turn:q.o.turn!==undefined?q.o.turn:(chars.length>1||['ots','two_shot','pan','follow','orbit'].includes(cam.shot))},S)}
  if(typeof drawScenePropsAt==='function'&&sc.props)drawScenePropsAt(c,{props:sc.props.filter(p=>!p.back)},t,S);
+ }
  c.restore();
- if(typeof drawForeground==='function'&&!sc.img)drawForeground(c,sc,cam,t,S);
+ if(typeof drawForeground==='function'&&!sc.img&&!use3)drawForeground(c,sc,cam,t,S);
  if(cam.shot==='ots'){c.fillStyle='#05060a';ell(c,40,1640,380,520);c.fill();ell(c,150,1020,190,230);c.fill()}
  if(cam.shot==='pov'){c.drawImage(getVig(.95),0,0)}
  if(typeof styleFilter==='function')styleFilter(c,S);
@@ -700,5 +704,6 @@ window.App=App;window.renderAtTime=renderAtTime;window.autoRecipe=autoRecipe;win
 <script src="voice.js"></script>
 <script src="charlib.js"></script>
 <script src="video.js"></script>
+<script src="n3d.js"></script>
 </body>
 </html>
