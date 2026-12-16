@@ -454,7 +454,7 @@ const FGP=new Map();
 function fgObj(k,s){const key=k+s;if(!FGP.has(key)){const g=new THREE.Group();FGB[k](g,s);g.traverse(o=>{if(o.isMesh)o.castShadow=false});FGP.set(key,g)}return FGP.get(key)}
 let FGON=null;
 function placeFg(sc,r,setK,si,sh,k,d){if(FGON){FGON.visible=false;FGON=null}
- let v=sc.fg3d||r.fg3d||'auto';if(v==='none')return;
+ let v=sc.fg3d||r.fg3d||'none';if(v==='none')return;
  if(v==='auto'){if(['eyes','close','crash_zoom','zoom_punch','top_down','drone','pov','ots'].includes(sh))return;if(si%2&&sh!=='reveal'&&sh!=='ots')return;const a=FGA[setK]||['plant'];v=a[(si>>1)%a.length]}
  if(!FGB[v])return;const s=d>0?-1:1,g=fgObj(v,s);camera.add(g);g.visible=true;FGON=g;
  const dist=1.5,hh=dist*Math.tan(camera.fov*Math.PI/360),hw=hh*camera.aspect;g.scale.setScalar(hh);
@@ -462,7 +462,7 @@ function placeFg(sc,r,setK,si,sh,k,d){if(FGON){FGON.visible=false;FGON=null}
 
 /* ---------- มุมกล้อง 3D ใหม่ ---------- */
 export const SHOT3_LIST=[['crane_up','เครนยกกล้องขึ้น (3D)','tilt_up'],['crane_down','เครนลดกล้องลง (3D)','tilt_down'],['orbit_slow','โคจรรอบตัวช้า ๆ (3D)','orbit'],['orbit_full','โคจรครึ่งวงรอบตัว (3D)','orbit'],['low_orbit','มุมต่ำโคจร (3D)','low'],['drone','โดรนบินเข้าหา (3D)','extreme_wide'],['reveal','เลื่อนผ่านของบัง เผยตัว (3D)','truck'],['dolly_zoom','ดอลลี่ซูม เวอร์ติโก (3D)','dolly_in']];
-const AUTO3={wide:['orbit_slow','crane_down','reveal','drone'],extreme_wide:['drone','crane_down'],medium:['orbit_slow','low_orbit','reveal'],two_shot:['orbit_slow','reveal'],dolly_in:['dolly_zoom'],tilt_up:['crane_up'],tilt_down:['crane_down']};
+const AUTO3={wide:['orbit_slow','crane_down','drone'],extreme_wide:['drone','crane_down'],medium:['orbit_slow','low_orbit'],two_shot:['orbit_slow','crane_down'],dolly_in:['dolly_zoom'],tilt_up:['crane_up'],tilt_down:['crane_down']};
 
 /* ฉากรางรถไฟ 3D (เพิ่มแชท Blue Cat Blues): รางทอดยาวสุดขอบฟ้า หมอนไม้ เสาไฟ เนินเขา ไฟหน้ารถไฟไกล ๆ */
 SETS.railway=function(s,tod){const n=tod==='night',ev=tod==='evening';lights(s,tod,[-8,9,-10],[0,0,0]);

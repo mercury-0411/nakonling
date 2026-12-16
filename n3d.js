@@ -35,7 +35,7 @@ function box(){const g=document.getElementById('n3dBox');if(!g)return;g.innerHTM
  g.append(fld('ฉาก 3D ทั้งคลิป',sel(SETS,r.set3d||'auto',v=>{r.set3d=v;changed();box()})));
  g.append(fld('แสง',sel(LIGHT,r.light3d||'auto',v=>{r.light3d=v;changed()})));
  g.append(fld('เส้นขอบ',sel(LINE,r.line3d||'normal',v=>{r.line3d=v;changed()})));
- g.append(fld('ของฉากหน้าบังกล้อง',sel(FG,r.fg3d||'auto',v=>{r.fg3d=v;changed()})));
+ g.append(fld('ของฉากหน้าบังกล้อง',sel(FG,r.fg3d||'none',v=>{r.fg3d=v;changed()})));
  g.append(fld('กล้อง 3D อัตโนมัติ',sel(CAM3,r.cam3d||'auto',v=>{r.cam3d=v;changed()})));
  Object.keys(r.cast||{}).forEach(id=>{const ch=r.cast[id];g.append(fld('โมเดล 3D: '+(ch.name||id),sel(MODELS,ch.model3d||'auto',v=>{ch.model3d=v;changed()})))});
  (r.scenes||[]).forEach((sc,i)=>g.append(fld(`ฉาก ${i+1}: ${String(sc.text||'').slice(0,22)}`,sel(SETS,sc.set3d||'auto',v=>{if(v==='auto')delete sc.set3d;else sc.set3d=v;changed();if(typeof seekScene==='function')try{seekScene(i,true)}catch(e){}}),1)))}
