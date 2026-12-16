@@ -21,7 +21,7 @@ const _cf=window.camFor;
 window.camFor=camFor=function(sc,lt,dur,tl,t){const f=S3[sc.shot];const cam=_cf(f?{...sc,shot:f[0]}:sc,lt,dur,tl,t);if(f)cam.s3=sc.shot;
  cam.k=Math.max(0,Math.min(1,lt/Math.max(.5,dur)));cam.d=((((sc.i||0)*7+3)%4<2)?1:-1)*(((tl&&tl.scenes?tl.scenes.indexOf(sc):0)%2)?-1:1);return cam};
 const DIMS=[['2d','2D'],['2.5d','2.5D'],['3d','3D']];
-const SETS=[['auto','อัตโนมัติ (ตามฉากหลัง 2D)'],['room','ห้องนั่งเล่น'],['street','ถนนในเมือง'],['classroom','ห้องเรียน'],['park','สวน/ชนบท'],['bedroom','ห้องนอน'],['kitchen','ห้องครัว'],['office','ออฟฟิศ'],['shop','ร้านสะดวกซื้อ'],['village','หมู่บ้านไทย นาข้าว'],['forest','ป่า'],['beach','ทะเล ชายหาด'],['hospital','โรงพยาบาล']];
+const SETS=[['auto','อัตโนมัติ (ตามฉากหลัง 2D)'],['room','ห้องนั่งเล่น'],['street','ถนนในเมือง'],['classroom','ห้องเรียน'],['park','สวน/ชนบท'],['bedroom','ห้องนอน'],['kitchen','ห้องครัว'],['office','ออฟฟิศ'],['shop','ร้านสะดวกซื้อ'],['village','หมู่บ้านไทย นาข้าว'],['forest','ป่า'],['beach','ทะเล ชายหาด'],['hospital','โรงพยาบาล'],['railway','รางรถไฟ']];
 const FG=[['auto','อัตโนมัติ (บางฉาก)'],['none','ไม่มี'],['plant','ต้นไม้ใบหน้ากล้อง'],['curtain','ม่าน'],['frame','กรอบประตู'],['window','กรอบหน้าต่างกระจก'],['tree','ลำต้น+กิ่งไม้'],['shelf','ชั้นวางของ'],['post','เสาป้าย'],['grass','หญ้าขอบล่าง']];
 const CAM3=[['auto','เพิ่มกล้อง 3D เคลื่อนไหวให้บางฉาก'],['off','ใช้มุมตามสูตรเท่านั้น']];
 const LIGHT=[['auto','อัตโนมัติ'],['day','กลางวัน แดดส่อง'],['evening','เย็น แสงส้ม'],['night','กลางคืน โคมไฟ']];

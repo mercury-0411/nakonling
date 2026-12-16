@@ -129,7 +129,7 @@ const BG2SET={room_night:'room',bedroom:'room',living_room:'room',kitchen:'room'
  office:'classroom',classroom:'classroom',classroom_dark:'classroom',corridor:'classroom',hospital:'classroom',lab:'classroom',palace:'classroom',throne:'classroom',wedding:'classroom'};
 const setOf=(sc,r)=>{const v=sc.set3d||r.set3d;if(v&&v!=='auto'&&SETS[v])return v;return BG2SET[sc.bg]||'park'};
 const todOf=(sc,r)=>{const v=sc.light3d||r.light3d;if(v&&v!=='auto'&&TOD[v])return v;const b=sc.bg||'';
- if(/sunset|desert|war_sky/.test(b))return'evening';if(/night|dark|fog|cemetery|cave|space|rain|cyber|abandoned|horror|underwater|battlefield/.test(b))return'night';
+ if(/sunset|desert|war_sky|^railway$/.test(b))return'evening';if(/night|dark|fog|cemetery|cave|space|rain|cyber|abandoned|horror|underwater|battlefield/.test(b))return'night';
  if(/sky_day|park|village|beach|snow|mountain|forest$|temple|classroom$|office|hospital|lab|shop|market|train_station|kitchen|living_room|wedding|palace/.test(b))return'day';return'night'};
 const SC=new Map();
 function getSet(k,tod){const key=k+'|'+tod;if(!SC.has(key)){const s=new THREE.Scene();SETS[k](s,tod);s.userData.tod=tod;SC.set(key,s)}return SC.get(key)}
@@ -151,7 +151,8 @@ function doll(ch){const k=ch.kind||'monkey',hum=k==='human',fur=ch.fur||SPEC[k]|
  if(k==='monkey'||hum)ear('sph',hum?skin:skin,[.31,.3,0],[.09,.11,.05]);
  if(k==='cat')ear('cone',fur,[.18,.58,0],[.1,.22,.08],[0,0,-.3]);
  if(k==='rabbit')ear(cap(.06,.32),fur,[.12,.72,-.02],null,[0,0,-.15]);
- if(k==='bear'||k==='mouse')ear('sph',fur,[.24,.52,0],k==='mouse'?[.16,.16,.05]:[.1,.1,.06]);
+ if(k==='bear')ear('sph',fur,[.24,.52,0],[.1,.1,.06]);
+ if(k==='mouse'){ear('sph',fur,[.27,.5,0],[.22,.22,.05]);ear('sph','#f2a8b8',[.27,.5,.035],[.15,.15,.02])}
  if(k==='dog')ear(cap(.07,.2),'#7a5030',[.3,.28,0],null,[0,0,.2]);
  if(k==='pig')ear('cone',fur,[.18,.56,0],[.08,.14,.06],[0,0,-.4]);
  if(k==='pig'||k==='dog'||k==='bear')P('sph',k==='pig'?'#e88898':'#2a1e1e',[0,.24,.3],k==='pig'?[.09,.07,.05]:[.05,.04,.04],head,{ink:.01});
@@ -462,3 +463,16 @@ function placeFg(sc,r,setK,si,sh,k,d){if(FGON){FGON.visible=false;FGON=null}
 /* ---------- มุมกล้อง 3D ใหม่ ---------- */
 export const SHOT3_LIST=[['crane_up','เครนยกกล้องขึ้น (3D)','tilt_up'],['crane_down','เครนลดกล้องลง (3D)','tilt_down'],['orbit_slow','โคจรรอบตัวช้า ๆ (3D)','orbit'],['orbit_full','โคจรครึ่งวงรอบตัว (3D)','orbit'],['low_orbit','มุมต่ำโคจร (3D)','low'],['drone','โดรนบินเข้าหา (3D)','extreme_wide'],['reveal','เลื่อนผ่านของบัง เผยตัว (3D)','truck'],['dolly_zoom','ดอลลี่ซูม เวอร์ติโก (3D)','dolly_in']];
 const AUTO3={wide:['orbit_slow','crane_down','reveal','drone'],extreme_wide:['drone','crane_down'],medium:['orbit_slow','low_orbit','reveal'],two_shot:['orbit_slow','reveal'],dolly_in:['dolly_zoom'],tilt_up:['crane_up'],tilt_down:['crane_down']};
+
+/* ฉากรางรถไฟ 3D (เพิ่มแชท Blue Cat Blues): รางทอดยาวสุดขอบฟ้า หมอนไม้ เสาไฟ เนินเขา ไฟหน้ารถไฟไกล ๆ */
+SETS.railway=function(s,tod){const n=tod==='night',ev=tod==='evening';lights(s,tod,[-8,9,-10],[0,0,0]);
+ P('box',n?'#2a2630':ev?'#6a5048':'#7a8a5a',[0,-.05,-18],[90,.1,70],s,{ink:0});P('box',n?'#3a3640':'#8a7a6e',[0,0,-18],[3.4,.12,70],s,{ink:0});
+ for(let z=5;z>-50;z-=.9)P('box','#5a3e2a',[0,.1,z],[2.6,.09,.28],s,{ink:.01});
+ for(const x of [-.72,.72])P('box','#a8aeb6',[x,.2,-20],[.09,.13,70],s,{ink:.012});
+ for(let i=0;i<9;i++){const z=3-i*6;P('cyl','#4a3a2e',[-3.4,1.9,z],[.07,3.8,.07],s,{ink:.01});P('box','#4a3a2e',[-3.4,3.5,z],[1,.07,.07],s,{ink:.01})}
+ P('sph',n?'#141428':'#5a3a5e',[-22,-6,-52],15,s,{ink:.04,cast:false});P('sph',n?'#1a1a30':'#6a4060',[20,-7,-58],16,s,{ink:.04,cast:false});
+ P('sph',glowM(n?'#f3ead2':ev?'#ffb070':'#fff4c0'),[7,n?14:4,-62],n?1.6:3.4,s,{ink:0,cast:false});
+ P('sph',glowM('#fff3c0'),[0,.75,-46],.4,s,{ink:0,cast:false});
+ for(let i=0;i<14;i++){const x=(i%2?1:-1)*(2+((i*37)%7)*.5),z=2-i*3.1;P('cone',n?'#24302a':'#4a6a3a',[x,.18,z],[.25,.36,.25],s,{ink:.008,cast:false})}
+ if(n){stars(s,300);lamp(s,[0,1,-40],'#fff0c0',4,20)}};
+SET_LIST.push(['railway','รางรถไฟ (ทอดยาว หมอนไม้ เสาไฟ)']);Object.assign(BG2SET,{railway:'railway',railway_night:'railway'});if(typeof FGA!=='undefined')FGA.railway=['post','grass'];
