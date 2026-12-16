@@ -395,7 +395,7 @@ function renderAtTime(c,t,scale){
  if(cam.shot==='low')c.transform(1,0,0,1.07,0,60);if(cam.shot==='high')c.transform(1,0,0,.93,0,-40);
  c.translate(-cam.fx,-cam.fy);
  const use3=!!(window.N3D&&N3D.on(r,sc));
- if(use3){N3D.draw(c,{sc,cam,lt,dur,t,tl,tk:talkAt(tl,t),amp,S,shx,shy});if(typeof drawScenePropsAt==='function'&&sc.props)drawScenePropsAt(c,sc,t,S)}else{
+ if(use3){N3D.draw(c,{sc,cam,lt,dur,t,tl,tk:talkAt(tl,t),amp,S,shx,shy});if(typeof drawScenePropsAt==='function'&&sc.props)drawScenePropsAt(c,{props:sc.props.filter(p=>!(N3D.core.has3&&N3D.core.has3(p.type)))},t,S)}else{
  const dof=['close','eyes','ots','crash_zoom','dolly_in','dutch','handheld'].includes(cam.shot)&&!sc.img;
  c.drawImage(dof?getBgBlur(sc.bg||'plain',S):getBg(sc.bg||'plain',S),-BGX+(cam.fx-540)*.12,-BGY+(cam.fy-960)*.08,BW,BH);
  if(sc.img&&typeof IMG_CACHE!=='undefined'){const im=imgFor(sc.img);if(im&&im.complete&&im.naturalWidth){const k=clamp(lt/Math.max(.5,dur),0,1),zz=1.04+.12*eio(k),sc0=Math.max(BW/im.naturalWidth,BH/im.naturalHeight)*zz,w=im.naturalWidth*sc0,h=im.naturalHeight*sc0,px=(sc.imgPan||0)*(k-.5)*120;c.drawImage(im,540-w/2+px+(cam.fx-540)*.12,960-h/2+(cam.fy-960)*.08,w,h)}}
